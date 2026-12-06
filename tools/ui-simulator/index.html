@@ -110,7 +110,6 @@
 
         .grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(320px, 1rem));
             grid-template-columns: 1fr 1fr;
             gap: 20px;
         }
@@ -209,7 +208,7 @@
             padding: 12px;
             font-family: monospace;
             font-size: 0.8rem;
-            height: 180px;
+            height: 220px;
             overflow-y: auto;
             color: #7dd3fc;
         }
@@ -389,6 +388,7 @@
     <script>
         let socket = null;
         let reqId = 1;
+        let isBackendConnection = false;
 
         const connectBtn = document.getElementById('connectBtn');
         const wsUrlInput = document.getElementById('wsUrl');
@@ -428,7 +428,8 @@
             }
 
             const url = wsUrlInput.value.trim();
-            log(`Connecting to ${url}...`);
+            isBackendConnection = url.includes('8082') || url.includes('backend');
+            log(`Connecting to ${url} (Backend Mode: ${isBackendConnection})...`);
 
             try {
                 socket = new WebSocket(url);
@@ -441,12 +442,16 @@
 
                     // Authenticate & Subscribe
                     authenticate();
-                    subscribeChannels();
+                    setTimeout(subscribeChannels, 500);
                 };
 
                 socket.onmessage = (event) => {
-                    const data = JSON.parse(event.data);
-                    handleIncomingJsonRpc(data);
+                    try {
+                        const data = JSON.parse(event.data);
+                        handleIncomingJsonRpc(data);
+                    } catch (e) {
+                        log(`Message parse error: ${event.data}`, 'recv');
+                    }
                 };
 
                 socket.onclose = () => {
@@ -457,7 +462,7 @@
                 };
 
                 socket.onerror = (err) => {
-                    log(`WebSocket Error: ${err}`, 'sent');
+                    log(`WebSocket Error`, 'sent');
                 };
 
             } catch (e) {
@@ -470,13 +475,28 @@
                 log(`Cannot send ${method}: WebSocket not connected`, 'sent');
                 return;
             }
-            const payload = {
+
+            let innerPayload = {
                 jsonrpc: "2.0",
                 id: reqId++,
                 method: method,
                 params: params
             };
-            socket.send(JSON.stringify(payload));
+
+            let finalPayload = innerPayload;
+            if (isBackendConnection && method !== 'authenticateWithPassword') {
+                finalPayload = {
+                    jsonrpc: "2.0",
+                    id: reqId++,
+                    method: "edgeRpc",
+                    params: {
+                        edgeId: "0",
+                        payload: innerPayload
+                    }
+                };
+            }
+
+            socket.send(JSON.stringify(finalPayload));
             log(`SENT [${method}]: ${JSON.stringify(params)}`, 'sent');
         }
 
@@ -499,8 +519,14 @@
         }
 
         function handleIncomingJsonRpc(data) {
-            if (data.method === 'currentData') {
-                const params = data.params;
+            // Handle edgeRpc response wrapping
+            let payload = data;
+            if (data.method === 'edgeRpc' && data.params && data.params.payload) {
+                payload = data.params.payload;
+            }
+
+            if (payload.method === 'currentData') {
+                const params = payload.params;
                 if (params['_sum/EssActivePower'] !== undefined) {
                     document.getElementById('telemetryEssP').textContent = `${params['_sum/EssActivePower']} W`;
                 }
@@ -516,8 +542,10 @@
                 if (params['_sum/ConsumptionActivePower'] !== undefined) {
                     document.getElementById('telemetryConsumption').textContent = `${params['_sum/ConsumptionActivePower']} W`;
                 }
-            } else if (data.result !== undefined) {
-                log(`RECV [Result ID ${data.id}]: Success`, 'recv');
+            } else if (payload.result !== undefined) {
+                log(`RECV [Result ID ${payload.id || data.id}]: Success`, 'recv');
+            } else if (payload.error !== undefined) {
+                log(`RECV Error: ${JSON.stringify(payload.error)}`, 'sent');
             }
         }
 
@@ -527,7 +555,11 @@
             valP.textContent = `${val} W`;
             sendJsonRpc('updateComponentConfig', {
                 componentId: 'ctrlFixActivePower0',
-                properties: [{ name: 'power', value: val }]
+                properties: [
+                    { name: 'mode', value: 'MANUAL_ON' },
+                    { name: 'power', value: val },
+                    { name: 'ess.id', value: 'ess0' }
+                ]
             });
         });
 
@@ -537,17 +569,26 @@
             valQ.textContent = `${val} var`;
             sendJsonRpc('updateComponentConfig', {
                 componentId: 'ctrlFixReactivePower0',
-                properties: [{ name: 'power', value: val }]
+                properties: [
+                    { name: 'mode', value: 'MANUAL_ON' },
+                    { name: 'power', value: val },
+                    { name: 'ess.id', value: 'ess0' }
+                ]
             });
         });
 
-        // Grid Load Simulation (meter0)
+        // Grid Load Simulation (meter0 & datasource0)
         rangeGridLoad.addEventListener('change', () => {
             const val = parseInt(rangeGridLoad.value);
             valGridLoad.textContent = `${val} W`;
             sendJsonRpc('setChannelValue', {
                 componentId: 'meter0',
                 channelId: 'ActivePower',
+                value: val
+            });
+            sendJsonRpc('setChannelValue', {
+                componentId: 'datasource0',
+                channelId: 'Value',
                 value: val
             });
         });

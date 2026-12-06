@@ -206,6 +206,16 @@ export const routes: Routes = [
 
     { path: "overview", component: OverviewComponent },
     {
+        path: "simulator",
+        providers: [
+            {
+                useClass: LiveDataService,
+                provide: DataService,
+            },
+        ],
+        loadChildren: () => import("./edge/simulator/simulator.module").then((m) => m.SimulatorModule),
+    },
+    {
         path: "dashboard",
         component: Dashboard,
         canActivate: [anyOf(hasUserRole(Role.ADMIN), hasUserSettings(UserSettings.IS_SERVICE_USER))],
@@ -218,6 +228,16 @@ export const routes: Routes = [
         children: [
             { path: "", redirectTo: "live", pathMatch: "full" },
             ...history(false), // Needs to be set here, because following path "is overwriting history routes"
+            {
+                path: "simulator",
+                providers: [
+                    {
+                        useClass: LiveDataService,
+                        provide: DataService,
+                    },
+                ],
+                loadChildren: () => import("./edge/simulator/simulator.module").then((m) => m.SimulatorModule),
+            },
             {
                 path: "",
                 loadChildren: () =>

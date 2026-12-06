@@ -1,0 +1,73 @@
+.simulator-container {
+    max-width: 1200px;
+    margin: 0 auto;
+
+    .header-banner {
+        margin-bottom: 1.5rem;
+
+        h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin: 0;
+        }
+
+        .subtitle {
+            font-size: 0.9rem;
+            color: var(--ion-color-medium);
+            margin-top: 0.25rem;
+        }
+    }
+
+    ion-card {
+        margin-bottom: 1rem;
+        border-radius: 12px;
+
+        ion-card-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+    }
+
+    ion-range {
+        padding-top: 0.5rem;
+        padding-bottom: 0.5rem;
+    }
+
+    .preset-buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+
+        ion-button {
+            margin: 0;
+            font-weight: 600;
+        }
+    }
+
+    .telemetry-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 1rem;
+
+        .stat-card {
+            background: var(--ion-color-step-100, #1e293b);
+            padding: 1rem;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+
+            .stat-label {
+                font-size: 0.8rem;
+                color: var(--ion-color-medium);
+            }
+
+            .stat-value {
+                font-size: 1.2rem;
+                font-weight: 700;
+                font-family: monospace;
+                margin-top: 0.25rem;
+                color: var(--ion-color-primary, #38bdf8);
+            }
+        }
+    }
+}

@@ -1,0 +1,139 @@
+<ion-content class="ion-padding">
+  <div class="simulator-container">
+    <div class="header-banner">
+      <h1>⚡ OpenEMS Integrated UI Simulator</h1>
+      <p class="subtitle">Interactive Active/Reactive Power Setpoint & Simulation Dashboard</p>
+    </div>
+
+    <ion-grid>
+      <ion-row>
+        <!-- Controls Column -->
+        <ion-col size="12" size-lg="7">
+          <!-- Active Power P Card -->
+          <ion-card>
+            <ion-card-header>
+              <ion-card-title>⚡ Active Power Setpoint (P)</ion-card-title>
+            </ion-card-header>
+            <ion-card-content>
+              <ion-item lines="none">
+                <ion-label position="stacked">
+                  Target Power: <strong>{{ activePower() }} W</strong>
+                </ion-label>
+                <ion-range min="-10000" max="10000" step="250" [value]="activePower()" (ionChange)="onActivePowerChange($event)">
+                  <ion-label slot="start">-10 kW (Charge)</ion-label>
+                  <ion-label slot="end">+10 kW (Discharge)</ion-label>
+                </ion-range>
+              </ion-item>
+            </ion-card-content>
+          </ion-card>
+
+          <!-- Reactive Power Q Card -->
+          <ion-card>
+            <ion-card-header>
+              <ion-card-title>🔄 Reactive Power Setpoint (Q)</ion-card-title>
+            </ion-card-header>
+            <ion-card-content>
+              <ion-item lines="none">
+                <ion-label position="stacked">
+                  Target Reactive Power: <strong>{{ reactivePower() }} var</strong>
+                </ion-label>
+                <ion-range min="-5000" max="5000" step="250" [value]="reactivePower()" (ionChange)="onReactivePowerChange($event)">
+                  <ion-label slot="start">-5 kvar (Inductive)</ion-label>
+                  <ion-label slot="end">+5 kvar (Capacitive)</ion-label>
+                </ion-range>
+              </ion-item>
+            </ion-card-content>
+          </ion-card>
+
+          <!-- Grid & Solar Load Card -->
+          <ion-card>
+            <ion-card-header>
+              <ion-card-title>🏡 Grid Load & Solar PV Simulation</ion-card-title>
+            </ion-card-header>
+            <ion-card-content>
+              <!-- Grid Load -->
+              <ion-item lines="none">
+                <ion-label position="stacked">
+                  Simulated Household Load: <strong>{{ gridLoad() }} W</strong>
+                </ion-label>
+                <ion-range min="0" max="15000" step="250" [value]="gridLoad()" (ionChange)="onGridLoadChange($event)">
+                  <ion-label slot="start">0 W</ion-label>
+                  <ion-label slot="end">15 kW</ion-label>
+                </ion-range>
+              </ion-item>
+
+              <!-- Solar PV -->
+              <ion-item lines="none">
+                <ion-label position="stacked">
+                  Simulated Solar PV Power: <strong>{{ pvPower() }} W</strong>
+                </ion-label>
+                <ion-range min="0" max="15000" step="250" [value]="pvPower()" (ionChange)="onPvPowerChange($event)">
+                  <ion-label slot="start">0 W</ion-label>
+                  <ion-label slot="end">15 kW</ion-label>
+                </ion-range>
+              </ion-item>
+
+              <!-- Battery SoC -->
+              <ion-item lines="none">
+                <ion-label position="stacked">
+                  Battery State of Charge (SoC): <strong>{{ batterySocOverride() }} %</strong>
+                </ion-label>
+                <ion-range min="0" max="100" step="1" [value]="batterySocOverride()" (ionChange)="onBatterySocChange($event)">
+                  <ion-label slot="start">0 %</ion-label>
+                  <ion-label slot="end">100 %</ion-label>
+                </ion-range>
+              </ion-item>
+            </ion-card-content>
+          </ion-card>
+
+          <!-- Presets Card -->
+          <ion-card>
+            <ion-card-header>
+              <ion-card-title>🎯 Simulation Presets</ion-card-title>
+            </ion-card-header>
+            <ion-card-content class="preset-buttons">
+              <ion-button color="primary" fill="outline" (click)="applyPreset('max_charge')"> 🔋 Max Charge (-10kW) </ion-button>
+              <ion-button color="success" fill="outline" (click)="applyPreset('max_discharge')"> ⚡ Max Discharge (+10kW) </ion-button>
+              <ion-button color="warning" fill="outline" (click)="applyPreset('peak_shaving')"> 📈 High Load (12kW) </ion-button>
+              <ion-button color="tertiary" fill="outline" (click)="applyPreset('solar_peak')"> ☀️ Solar Peak (10kW) </ion-button>
+              <ion-button color="medium" fill="outline" (click)="applyPreset('off_grid')"> 🔌 Off-Grid (0W) </ion-button>
+            </ion-card-content>
+          </ion-card>
+        </ion-col>
+
+        <!-- Live Telemetry Monitor Column -->
+        <ion-col size="12" size-lg="5">
+          <ion-card>
+            <ion-card-header>
+              <ion-card-title>📊 Real-Time Telemetry Monitor</ion-card-title>
+            </ion-card-header>
+            <ion-card-content>
+              <div class="telemetry-grid">
+                <div class="stat-card">
+                  <span class="stat-label">ESS Active Power (P)</span>
+                  <span class="stat-value">{{ telemetry().essActivePower }} W</span>
+                </div>
+                <div class="stat-card">
+                  <span class="stat-label">ESS Reactive Power (Q)</span>
+                  <span class="stat-value">{{ telemetry().essReactivePower }} var</span>
+                </div>
+                <div class="stat-card">
+                  <span class="stat-label">Battery SoC</span>
+                  <span class="stat-value">{{ telemetry().batterySoc }} %</span>
+                </div>
+                <div class="stat-card">
+                  <span class="stat-label">Grid Active Power</span>
+                  <span class="stat-value">{{ telemetry().gridActivePower }} W</span>
+                </div>
+                <div class="stat-card">
+                  <span class="stat-label">Consumption Power</span>
+                  <span class="stat-value">{{ telemetry().consumptionActivePower }} W</span>
+                </div>
+              </div>
+            </ion-card-content>
+          </ion-card>
+        </ion-col>
+      </ion-row>
+    </ion-grid>
+  </div>
+</ion-content>
