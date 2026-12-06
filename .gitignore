@@ -233,9 +233,15 @@ gradle-app.setting
 /tools/gitpod/openems-ui/build
 .atom-build.yml
 
-# OpenEMS temp files
+# OpenEMS temp files and runtime data
 io.openems.edge.controller.api.mqtt/edge0
 io.openems.edge.application/c:/
+c:/
+/c:/
+c:*
+/c:*
+openems/
+/ui/target/
 
 /io.openems.*/bin/
 /io.openems.*/bin_test/

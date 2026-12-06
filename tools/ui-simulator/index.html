@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OpenEMS UI Simulator</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --card-border: #334155;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent-primary: #38bdf8;
+            --accent-success: #4ade80;
+            --accent-warning: #fbbf24;
+            --accent-danger: #f87171;
+            --input-bg: #0f172a;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            padding: 24px;
+            min-height: 100vh;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--card-border);
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .badge {
+            font-size: 0.75rem;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-disconnected {
+            background-color: rgba(248, 113, 113, 0.2);
+            color: var(--accent-danger);
+            border: 1px solid var(--accent-danger);
+        }
+
+        .status-connected {
+            background-color: rgba(74, 222, 128, 0.2);
+            color: var(--accent-success);
+            border: 1px solid var(--accent-success);
+        }
+
+        .connection-bar {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        input[type="text"] {
+            background: var(--input-bg);
+            border: 1px solid var(--card-border);
+            color: var(--text-primary);
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+        }
+
+        button {
+            background-color: var(--accent-primary);
+            color: #0f172a;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+        .btn-preset {
+            background-color: var(--card-border);
+            color: var(--text-primary);
+        }
+
+        .btn-preset:hover {
+            background-color: #475569;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1rem));
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 900px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 10px;
+            padding: 20px;
+        }
+
+        .card h2 {
+            font-size: 1.1rem;
+            margin-bottom: 16px;
+            color: var(--accent-primary);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .control-group {
+            margin-bottom: 20px;
+        }
+
+        .control-header {
+            display: flex;
+            justify-content: space-between;
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 0.95rem;
+        }
+
+        .value-display {
+            color: var(--accent-primary);
+            font-family: monospace;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            background: var(--input-bg);
+            border-radius: 3px;
+            outline: none;
+            accent-color: var(--accent-primary);
+        }
+
+        .range-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        .presets {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .telemetry-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .stat-box {
+            background: var(--input-bg);
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid var(--card-border);
+        }
+
+        .stat-box .title {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .stat-box .number {
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-top: 4px;
+            font-family: monospace;
+        }
+
+        .log-terminal {
+            background: #090d16;
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            padding: 12px;
+            font-family: monospace;
+            font-size: 0.8rem;
+            height: 180px;
+            overflow-y: auto;
+            color: #7dd3fc;
+        }
+
+        .log-entry {
+            margin-bottom: 4px;
+            line-height: 1.4;
+        }
+
+        .log-time {
+            color: var(--text-secondary);
+        }
+
+        .log-sent {
+            color: var(--accent-warning);
+        }
+
+        .log-recv {
+            color: var(--accent-success);
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>⚡ OpenEMS UI Simulator</h1>
+        <div class="connection-bar">
+            <span id="connectionBadge" class="badge status-disconnected">Disconnected</span>
+            <input type="text" id="wsUrl" value="ws://localhost:8085" placeholder="ws://localhost:8085" aria-label="WebSocket URL">
+            <button id="connectBtn">Connect</button>
+        </div>
+    </header>
+
+    <div class="grid">
+        <!-- Controls Column -->
+        <div style="display: flex; flex-direction: column; gap: 20px;">
+
+            <!-- Setpoints Card -->
+            <div class="card">
+                <h2>⚡ Power Setpoint Simulation</h2>
+
+                <!-- Active Power P -->
+                <div class="control-group">
+                    <div class="control-header">
+                        <span>Active Power Setpoint (P)</span>
+                        <span id="valP" class="value-display">-2500 W</span>
+                    </div>
+                    <input type="range" id="rangeP" min="-10000" max="10000" step="250" value="-2500">
+                    <div class="range-labels">
+                        <span>-10 kW (Charge)</span>
+                        <span>0 W</span>
+                        <span>+10 kW (Discharge)</span>
+                    </div>
+                </div>
+
+                <!-- Reactive Power Q -->
+                <div class="control-group">
+                    <div class="control-header">
+                        <span>Reactive Power Setpoint (Q)</span>
+                        <span id="valQ" class="value-display">+1000 var</span>
+                    </div>
+                    <input type="range" id="rangeQ" min="-5000" max="5000" step="250" value="1000">
+                    <div class="range-labels">
+                        <span>-5 kvar (Inductive)</span>
+                        <span>0 var</span>
+                        <span>+5 kvar (Capacitive)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Grid & Generation Simulation Card -->
+            <div class="card">
+                <h2>🏡 Grid Load & Generation Simulation</h2>
+
+                <!-- Grid Load -->
+                <div class="control-group">
+                    <div class="control-header">
+                        <span>Simulated Household Load</span>
+                        <span id="valGridLoad" class="value-display">3500 W</span>
+                    </div>
+                    <input type="range" id="rangeGridLoad" min="0" max="15000" step="250" value="3500">
+                    <div class="range-labels">
+                        <span>0 W</span>
+                        <span>7.5 kW</span>
+                        <span>15 kW</span>
+                    </div>
+                </div>
+
+                <!-- PV Generation -->
+                <div class="control-group">
+                    <div class="control-header">
+                        <span>Simulated Solar PV Generation</span>
+                        <span id="valPv" class="value-display">4000 W</span>
+                    </div>
+                    <input type="range" id="rangePv" min="0" max="15000" step="250" value="4000">
+                    <div class="range-labels">
+                        <span>0 W</span>
+                        <span>7.5 kW</span>
+                        <span>15 kW</span>
+                    </div>
+                </div>
+
+                <!-- Battery SoC Override -->
+                <div class="control-group">
+                    <div class="control-header">
+                        <span>Battery State of Charge (SoC)</span>
+                        <span id="valSoc" class="value-display">50 %</span>
+                    </div>
+                    <input type="range" id="rangeSoc" min="0" max="100" step="1" value="50">
+                    <div class="range-labels">
+                        <span>0%</span>
+                        <span>50%</span>
+                        <span>100%</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Preset Scenarios Card -->
+            <div class="card">
+                <h2>🎯 Simulation Presets</h2>
+                <div class="presets">
+                    <button class="btn-preset" onclick="applyPreset('max_charge')">🔋 Max Battery Charge (-10kW)</button>
+                    <button class="btn-preset" onclick="applyPreset('max_discharge')">⚡ Max Discharge (+10kW)</button>
+                    <button class="btn-preset" onclick="applyPreset('peak_shaving')">📈 High Grid Load (12kW)</button>
+                    <button class="btn-preset" onclick="applyPreset('solar_peak')">☀️ High Solar PV (10kW)</button>
+                    <button class="btn-preset" onclick="applyPreset('off_grid')">🔌 Off-Grid Simulation (0W)</button>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Telemetry & Logs Column -->
+        <div style="display: flex; flex-direction: column; gap: 20px;">
+
+            <!-- Live Telemetry Monitor -->
+            <div class="card">
+                <h2>📊 Real-Time Telemetry Monitor</h2>
+                <div class="telemetry-grid">
+                    <div class="stat-box">
+                        <div class="title">ESS Active Power (P)</div>
+                        <div class="number" id="telemetryEssP">0 W</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="title">ESS Reactive Power (Q)</div>
+                        <div class="number" id="telemetryEssQ">0 var</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="title">Battery SoC</div>
+                        <div class="number" id="telemetrySoc">50 %</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="title">Grid Active Power</div>
+                        <div class="number" id="telemetryGridP">0 W</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="title">Consumption</div>
+                        <div class="number" id="telemetryConsumption">0 W</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="title">System State</div>
+                        <div class="number" id="telemetryState" style="color: var(--accent-success);">OK</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- WebSocket Communication Log -->
+            <div class="card" style="flex-grow: 1;">
+                <h2>💬 JSON-RPC Protocol Terminal</h2>
+                <div class="log-terminal" id="terminalLog">
+                    <div class="log-entry"><span class="log-time">[System]</span> Initialized simulator panel. Connect to OpenEMS Edge (port 8085) or Backend (port 8082).</div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        let socket = null;
+        let reqId = 1;
+
+        const connectBtn = document.getElementById('connectBtn');
+        const wsUrlInput = document.getElementById('wsUrl');
+        const connectionBadge = document.getElementById('connectionBadge');
+        const terminalLog = document.getElementById('terminalLog');
+
+        // Slider Elements
+        const rangeP = document.getElementById('rangeP');
+        const valP = document.getElementById('valP');
+        const rangeQ = document.getElementById('rangeQ');
+        const valQ = document.getElementById('valQ');
+        const rangeGridLoad = document.getElementById('rangeGridLoad');
+        const valGridLoad = document.getElementById('valGridLoad');
+        const rangePv = document.getElementById('rangePv');
+        const valPv = document.getElementById('valPv');
+        const rangeSoc = document.getElementById('rangeSoc');
+        const valSoc = document.getElementById('valSoc');
+
+        // Log helper
+        function log(msg, type = 'info') {
+            const time = new Date().toLocaleTimeString();
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            let classType = '';
+            if (type === 'sent') classType = 'log-sent';
+            if (type === 'recv') classType = 'log-recv';
+            entry.innerHTML = `<span class="log-time">[${time}]</span> <span class="${classType}">${msg}</span>`;
+            terminalLog.appendChild(entry);
+            terminalLog.scrollTop = terminalLog.scrollHeight;
+        }
+
+        // WebSocket Connection Management
+        connectBtn.addEventListener('click', () => {
+            if (socket && (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)) {
+                socket.close();
+                return;
+            }
+
+            const url = wsUrlInput.value.trim();
+            log(`Connecting to ${url}...`);
+
+            try {
+                socket = new WebSocket(url);
+
+                socket.onopen = () => {
+                    connectionBadge.textContent = 'Connected';
+                    connectionBadge.className = 'badge status-connected';
+                    connectBtn.textContent = 'Disconnect';
+                    log(`WebSocket connected to ${url}`, 'recv');
+
+                    // Authenticate & Subscribe
+                    authenticate();
+                    subscribeChannels();
+                };
+
+                socket.onmessage = (event) => {
+                    const data = JSON.parse(event.data);
+                    handleIncomingJsonRpc(data);
+                };
+
+                socket.onclose = () => {
+                    connectionBadge.textContent = 'Disconnected';
+                    connectionBadge.className = 'badge status-disconnected';
+                    connectBtn.textContent = 'Connect';
+                    log(`WebSocket disconnected.`, 'sent');
+                };
+
+                socket.onerror = (err) => {
+                    log(`WebSocket Error: ${err}`, 'sent');
+                };
+
+            } catch (e) {
+                log(`Failed to connect: ${e.message}`, 'sent');
+            }
+        });
+
+        function sendJsonRpc(method, params) {
+            if (!socket || socket.readyState !== WebSocket.OPEN) {
+                log(`Cannot send ${method}: WebSocket not connected`, 'sent');
+                return;
+            }
+            const payload = {
+                jsonrpc: "2.0",
+                id: reqId++,
+                method: method,
+                params: params
+            };
+            socket.send(JSON.stringify(payload));
+            log(`SENT [${method}]: ${JSON.stringify(params)}`, 'sent');
+        }
+
+        function authenticate() {
+            sendJsonRpc('authenticateWithPassword', { password: 'admin' });
+        }
+
+        function subscribeChannels() {
+            sendJsonRpc('subscribeChannels', {
+                count: reqId,
+                channels: [
+                    '_sum/EssActivePower',
+                    '_sum/EssReactivePower',
+                    '_sum/EssSoc',
+                    '_sum/GridActivePower',
+                    '_sum/ConsumptionActivePower',
+                    '_sum/State'
+                ]
+            });
+        }
+
+        function handleIncomingJsonRpc(data) {
+            if (data.method === 'currentData') {
+                const params = data.params;
+                if (params['_sum/EssActivePower'] !== undefined) {
+                    document.getElementById('telemetryEssP').textContent = `${params['_sum/EssActivePower']} W`;
+                }
+                if (params['_sum/EssReactivePower'] !== undefined) {
+                    document.getElementById('telemetryEssQ').textContent = `${params['_sum/EssReactivePower']} var`;
+                }
+                if (params['_sum/EssSoc'] !== undefined) {
+                    document.getElementById('telemetrySoc').textContent = `${params['_sum/EssSoc']} %`;
+                }
+                if (params['_sum/GridActivePower'] !== undefined) {
+                    document.getElementById('telemetryGridP').textContent = `${params['_sum/GridActivePower']} W`;
+                }
+                if (params['_sum/ConsumptionActivePower'] !== undefined) {
+                    document.getElementById('telemetryConsumption').textContent = `${params['_sum/ConsumptionActivePower']} W`;
+                }
+            } else if (data.result !== undefined) {
+                log(`RECV [Result ID ${data.id}]: Success`, 'recv');
+            }
+        }
+
+        // Active Power Setpoint (ctrlFixActivePower0)
+        rangeP.addEventListener('change', () => {
+            const val = parseInt(rangeP.value);
+            valP.textContent = `${val} W`;
+            sendJsonRpc('updateComponentConfig', {
+                componentId: 'ctrlFixActivePower0',
+                properties: [{ name: 'power', value: val }]
+            });
+        });
+
+        // Reactive Power Setpoint (ctrlFixReactivePower0)
+        rangeQ.addEventListener('change', () => {
+            const val = parseInt(rangeQ.value);
+            valQ.textContent = `${val} var`;
+            sendJsonRpc('updateComponentConfig', {
+                componentId: 'ctrlFixReactivePower0',
+                properties: [{ name: 'power', value: val }]
+            });
+        });
+
+        // Grid Load Simulation (meter0)
+        rangeGridLoad.addEventListener('change', () => {
+            const val = parseInt(rangeGridLoad.value);
+            valGridLoad.textContent = `${val} W`;
+            sendJsonRpc('setChannelValue', {
+                componentId: 'meter0',
+                channelId: 'ActivePower',
+                value: val
+            });
+        });
+
+        // Battery SoC Direct Setpoint (ess0)
+        rangeSoc.addEventListener('change', () => {
+            const val = parseInt(rangeSoc.value);
+            valSoc.textContent = `${val} %`;
+            sendJsonRpc('setChannelValue', {
+                componentId: 'ess0',
+                channelId: 'Soc',
+                value: val
+            });
+        });
+
+        // Presets
+        function applyPreset(preset) {
+            switch(preset) {
+                case 'max_charge':
+                    rangeP.value = -10000;
+                    valP.textContent = '-10000 W';
+                    rangeP.dispatchEvent(new Event('change'));
+                    break;
+                case 'max_discharge':
+                    rangeP.value = 10000;
+                    valP.textContent = '10000 W';
+                    rangeP.dispatchEvent(new Event('change'));
+                    break;
+                case 'peak_shaving':
+                    rangeP.value = 5000;
+                    valP.textContent = '5000 W';
+                    rangeGridLoad.value = 12000;
+                    valGridLoad.textContent = '12000 W';
+                    rangeP.dispatchEvent(new Event('change'));
+                    rangeGridLoad.dispatchEvent(new Event('change'));
+                    break;
+                case 'solar_peak':
+                    rangePv.value = 10000;
+                    valPv.textContent = '10000 W';
+                    break;
+                case 'off_grid':
+                    rangeP.value = 0;
+                    valP.textContent = '0 W';
+                    rangeGridLoad.value = 0;
+                    valGridLoad.textContent = '0 W';
+                    rangeP.dispatchEvent(new Event('change'));
+                    rangeGridLoad.dispatchEvent(new Event('change'));
+                    break;
+            }
+        }
+    </script>
+</body>
+</html>
